@@ -310,7 +310,7 @@
    - 연결: Cloudflare 중계 서버(기본) → 실패하면 기기끼리 직접 연결(PeerJS)
    - 음성: 마이크를 켠 사람이 다른 모두에게 직접 전송 (기존 게임과 동일)
    ========================================================================== */
-const VERSION = '0.4';
+const VERSION = '0.5';
 const GAME = 'ctf';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
@@ -508,7 +508,7 @@ const DEVICE_ID=(()=>{ try{ let d=localStorage.getItem('gb_dev'); if(!d){ d=Math
 let banCount=0;
 let peer = null, hostConn = null, myPeerId = null, myUid = 0;
 let members = [];               // [{uid,id,name,animal,mic,cpu,team}]
-let settings = {map:'alley', goal:1, time:8, cpu:0};
+let settings = {map:'alley', goal:3, time:8, cpu:0};
 let roomCode = '';
 let S = null;                   // 최신 게임 상태(스냅샷)
 const conns = new Map();
@@ -669,8 +669,10 @@ function hostTick(dt){
       if(f.st===1) continue;
       if(Math.hypot(f.x-q.x,f.z-q.z)>FLAG_R || (q.y||0)>1.2) continue;
       if(fi===t){ if(f.st===2){ resetFlag(fi,false); hostEvent('fret',{f:fi,u:m.uid}); } }
-      else { capture(m.uid,t,now); capped=true; return; }   // 상대 깃발에 닿으면 바로 득점
+      else if(p.carry<0){ f.st=1; f.by=m.uid; p.carry=fi; p.prot=0; hostEvent('ftake',{f:fi,u:m.uid}); }   // 상대 깃발을 주움
     }
+    // 점령: 상대 깃발을 들고 우리 아지트(우리 깃발 자리)로 돌아오면 득점
+    if(p.carry>=0){ const home=G.fl[t]; if(home && Math.hypot(home.bx-q.x,home.bz-q.z)<BASE_R){ p.carry=-1; capture(m.uid,t,now); capped=true; return; } }
   });
   if(G.ph!=='play') return;
   for(const fi of [0,1]){ const f=G.fl[fi]; if(!f) continue;
@@ -1137,7 +1139,7 @@ function onEvent(m){
   else if(m.k==='fdrop'){ flash(`⚠️ ${teamName(x.f)} 깃발이 떨어졌어요!`,1400); }
   else if(m.k==='fret'){ sfxPop(); flash(`↩️ ${nameOf(x.u)} 이(가) ${teamName(x.f)} 깃발을 되찾았어요`,1500); }
   else if(m.k==='freset'){ flash(`↩️ ${teamName(x)} 깃발이 아지트로 돌아갔어요`,1300); }
-  else if(m.k==='cap'){ sfxCap(); flash(`🚩 ${nameOf(x.u)} 깃발 도착! ${teamName(x.t)} 득점!`+(x.last?'':'\n깃발 위치를 바꿔 3초 뒤 다음 라운드'),2600); }
+  else if(m.k==='cap'){ sfxCap(); flash(`🎉 ${nameOf(x.u)} 깃발 점령! ${teamName(x.t)} 득점!`+(x.last?'':'\n깃발 위치를 바꿔 3초 뒤 다음 라운드'),2600); }
   else if(m.k==='end'){ if(x===teamOf(myUid)) sfxWin(); else sfxWhistle(); }
 }
 function onChat(m){
@@ -1265,7 +1267,8 @@ function renderRoom(){
       <div><label>CPU 친구</label><select id="sCpu" ${dis}>${[0,1,2,3,4,5,6,7,8,9].map(v=>`<option value="${v}" ${settings.cpu===v?'selected':''}>${v?v+'명':'없음'}</option>`).join('')}</select></div></div>`;
   if(lobby) h+= host ? `<button class="y mt" id="bStart" style="width:100%">🚩 게임 시작</button>` : `<div class="sec" style="text-align:center">방장이 시작하길 기다리는 중...<br>그동안 돌아다니며 사격 연습해 보세요!</div>`;
   else h+= host ? `<button class="w sm mt" id="bStop" style="width:100%">게임 끝내고 대기실로</button>` : `<div class="sec" style="text-align:center">게임 진행 중</div>`;
-  h+=`<div class="rules"><b>규칙</b><br>🚩 상대 진영의 깃발에 <b>먼저 도착(닿기)</b>하면 득점! 목표 점수(기본 1점)를 먼저 내면 승리 · 시간이 끝나면 점수가 높은 팀 승리<br>
+  h+=`<div class="rules"><b>규칙</b><br>🚩 상대 깃발을 주워 <b>우리 아지트(우리 깃발 자리)</b>로 가져오면 득점! 목표 점수(기본 3점)를 먼저 내면 승리 · 시간이 끝나면 점수가 높은 팀 승리<br>
+    🏃 깃발을 든 친구는 조금 느려지고 머리 위에 깃발이 보여요 · 쓰러지면 깃발이 떨어져요 (우리 팀이 닿으면 이어 들고, 상대가 닿으면 되돌아감 · 20초 지나면 자동 복귀)<br>
     🎲 깃발 위치는 판마다 랜덤 · 득점하면 깃발 위치를 바꿔 모두 아지트에서 다시 시작(무기는 유지)<br>
     🔵 우리 팀 = 파란 테두리·파란 이름표 · 🔴 상대 = 빨간 테두리·빨간 이름표 · 조준점이 빨개지면 상대예요<br>
     ❤️ 체력 100 · 🎯 머리 2배(헤드샷) · 급소 1.15배 · 팔·옆구리 0.8배 · 다리 0.6배 · 쓰러지면 5초 뒤 아지트에서 부활<br>
@@ -2010,7 +2013,10 @@ function hudFrame(hn,r,W){
   let hint='';
   if(ph==='lobby') hint = '대기 중 · 자유롭게 돌아다니며 사격 연습 (피해 없음)';
   else if(ph==='ready' && S.sc && (S.sc[0]+S.sc[1])>0) hint='다음 라운드 준비! 깃발 위치가 바뀌었어요 (미니맵 확인)';
-  else if(alive && ph==='play' && S.fl && S.fl[1-myT]){ const f=S.fl[1-myT], d=Math.hypot(f[1]-local.x,f[2]-local.z); if(d<12) hint=`🚩 상대 깃발까지 ${d.toFixed(0)}m! 닿으면 득점`; }
+  else if(alive && mine && (mine[8]&4) && S.fl && S.fl[myT]){ const f=S.fl[myT], d=Math.hypot(f[3]-local.x,f[4]-local.z); hint=`🚩 깃발 획득! 반짝이는 우리 아지트까지 ${d.toFixed(0)}m (조금 느려요)`; }
+  else if(alive && S.fl && S.fl[myT] && S.fl[myT][0]===1) hint=`⚠️ 우리 깃발을 ${esc(nameOf(S.fl[myT][5]))} 이(가) 가져가는 중! 쓰러뜨려요`;
+  else if(alive && S.fl && S.fl[myT] && S.fl[myT][0]===2) hint='⚠️ 우리 깃발이 떨어져 있어요! 닿으면 되찾아요';
+  else if(alive && S.fl && S.fl[1-myT] && S.fl[1-myT][0]===2) hint='🚩 상대 깃발이 떨어져 있어요! 주워서 이어 달려요';
   setUI($('hint'),'display',hint?'block':'none'); setUI($('hint'),'text',hint);
   if(IS_TOUCH){ $('touch').classList.toggle('off',!alive); setUI($('bZoom'),'opacity',W.zoom?'1':'0.4'); setUI($('bZoom'),'html',zoomOn?'🔭<br>해제':'🔭<br>저격'); }
   setUI($('help'),'text','WASD 이동 · 마우스 조준 · 클릭 발사 · 우클릭 저격 · Space 점프 · Q/휠/1·2·3 무기 · E 줍기 · V 시점 · Tab 점수 · Enter 채팅');
