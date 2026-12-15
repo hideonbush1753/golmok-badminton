@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>골목 낙서방 · 밤에 문 여는 골목 문방구</title>
+<meta name="description" content="친구 2–6명이 함께 그림으로 힌트를 주고 정답을 맞히는 실시간 그림 퀴즈">
+<meta property="og:title" content="골목 낙서방">
+<meta property="og:description" content="그림으로 힌트를 주고 정답을 맞혀요 · 2–6명 실시간 그림 퀴즈">
+<meta property="og:image" content="https://hideonbush1753.github.io/golmok-badminton/doodle/05_thumbnails/thumbnail-wide.jpg">
+<meta name="theme-color" content="#192842">
+<link rel="icon" href="doodle/05_thumbnails/icon-180.png">
+<link rel="apple-touch-icon" href="doodle/05_thumbnails/icon-180.png">
+<link rel="preload" href="doodle/06_fonts/NotoSansCJK-KR-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'GolmokNoto';src:url(doodle/06_fonts/NotoSansCJK-KR-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'GolmokNoto';src:url(doodle/06_fonts/NotoSansCJK-KR-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--navy:#192842;--cream:#FFF7E5;--yellow:#FFD16F;--blue:#79C7E8;--ink:#192842;--muted:#6b7488;--red:#E5484D;--green:#3f9f6e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'GolmokNoto','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--navy) url(doodle/01_backgrounds/night-navy.webp);color:var(--cream);overflow-x:hidden}
+button,input{font:inherit}
+.hidden{display:none!important}
+h1{margin:0;font-size:30px;font-weight:700;color:var(--yellow);letter-spacing:-.5px}
+.sub{margin:4px 0 0;font-size:14px;opacity:.92}
+/* 공용 카드·버튼 (04_ui 이미지 위에 실제 글자를 렌더링) */
+.card{background:var(--cream) url(doodle/01_backgrounds/drawing-paper.webp);color:var(--ink);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h2{margin:0 0 12px;font-size:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 18px;border:0;border-radius:14px;cursor:pointer;font-weight:700;font-size:16px;color:var(--ink);background:url(doodle/04_ui/button-primary.webp) center/100% 100% no-repeat;transition:transform .08s,filter .15s}
+.btn:active{transform:translateY(1px) scale(.99)}
+.btn:hover{filter:brightness(1.04)}
+.btn.sec{background-image:url(doodle/04_ui/button-secondary.webp)}
+.btn:disabled{background-image:url(doodle/04_ui/button-disabled.webp);color:#7d8496;cursor:not-allowed;filter:none;transform:none}
+.btn.wide{width:100%}
+.btn.small{height:38px;font-size:14px;padding:0 12px}
+.txt{height:48px;border-radius:12px;border:2px solid #e7dcc3;background:#fff;color:var(--ink);padding:0 14px;font-size:16px;outline:none;min-width:0}
+.txt:focus{border-color:var(--blue)}
+.avatar{width:44px;height:44px;flex:none;object-fit:contain}
+/* 상단 음성 버튼 */
+#voice{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:40;display:flex;gap:6px}
+#voice button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,247,229,.5);background:rgba(25,40,66,.85);color:var(--cream);font-size:19px;cursor:pointer}
+#voice button.on{background:var(--green);border-color:#9ee6bd}
+#voice button.off{opacity:.55}
+/* 연결 배너·토스트 */
+#banner{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:50;background:var(--red);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:rgba(25,40,66,.95);border:2px solid var(--yellow);color:var(--cream);padding:10px 16px;border-radius:14px;font-size:15px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+
+/* ---------- 1. 메인 ---------- */
+#scMain{min-height:100%;background:var(--navy) url(doodle/01_backgrounds/stationery-night-desktop.webp) center/cover no-repeat;display:flex;flex-direction:column;justify-content:space-between;padding:18px;padding-top:max(18px,env(safe-area-inset-top))}
+#scMain .head{background:rgba(25,40,66,.82);border-radius:16px;padding:16px 20px;max-width:720px;margin-right:110px}
+#mainCard{width:min(460px,100%);margin:20px auto 0;align-self:center}
+.chars{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 14px}
+.ch{border:3px solid transparent;border-radius:14px;background:rgba(255,255,255,.65);padding:2px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:var(--ink)}
+.ch img{width:100%;max-width:64px;aspect-ratio:1;object-fit:contain}
+.ch span{font-size:11px;font-weight:700;white-space:nowrap}
+.ch.sel{border-color:var(--yellow);background:#fff;box-shadow:0 0 0 2px var(--navy) inset}
+.row{display:flex;gap:8px;align-items:center}
+.row .txt{flex:1}
+.lbl{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 4px}
+.or{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin:12px 0}
+.or:before,.or:after{content:'';flex:1;height:1px;background:#e0d4bb}
+#code{text-transform:uppercase;letter-spacing:4px;font-weight:700;width:130px;flex:none;text-align:center}
+
+/* ---------- 2. 대기실 ---------- */
+#scLobby{min-height:100%;background:linear-gradient(rgba(25,40,66,.55),rgba(25,40,66,.55)),var(--navy) url(doodle/01_backgrounds/stationery-night-desktop.webp) center/cover no-repeat;padding:18px;padding-top:max(18px,env(safe-area-inset-top))}
+.lobbyWrap{width:min(480px,100%);margin:40px auto 0}
+.codeBox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy) url(doodle/04_ui/scoreboard.webp) center/100% 100%;color:var(--cream);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.codeBox b{font-size:28px;letter-spacing:6px;color:var(--yellow)}
+.codeBox small{display:block;font-size:12px;opacity:.85}
+.plist{list-style:none;margin:0 0 14px;padding:0}
+.plist li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px dashed #e6dac0}
+.plist li:last-child{border-bottom:0}
+.plist .nm{flex:1;min-width:0;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .nm small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--yellow);color:var(--ink);margin-left:4px;vertical-align:2px}
+.tag.blue{background:var(--blue)}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.ok{color:var(--green)}.st.no{color:var(--muted)}.st.off{color:var(--red)}
+.ord{width:20px;text-align:center;font-weight:700;color:var(--muted);font-size:13px}
+.hint{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
+.btns{display:grid;gap:8px}
+.leave{display:block;margin:14px auto 0;background:none;border:0;color:var(--cream);opacity:.8;text-decoration:underline;cursor:pointer;font-size:14px}
+
+/* ---------- 3. 게임방 ---------- */
+#scGame{min-height:100%;padding:16px 18px 24px;padding-top:max(16px,env(safe-area-inset-top))}
+.gHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px;padding-right:110px}
+.gHead .sub b{color:var(--yellow)}
+.timer{display:flex;align-items:center;gap:6px;background:var(--yellow);color:var(--ink);border-radius:12px;padding:3px 12px 3px 4px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.timer img{width:30px;height:30px}
+.timer.warn{background:#ff9f8f;animation:blink 1s infinite}
+@keyframes blink{50%{filter:brightness(1.15)}}
+.bar{position:relative;height:12px;margin:0 0 10px;background:url(doodle/04_ui/timer-track.webp) center/100% 100%}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:url(doodle/04_ui/timer-fill.webp) center/100% 100% no-repeat;border-radius:999px;width:100%;min-width:12px}
+.gGrid{display:grid;grid-template-columns:minmax(0,max(420px,calc((100vh - 330px) * 1.6))) 290px;justify-content:center;gap:16px;align-items:start}
+.gHead,.bar{max-width:calc(max(420px,calc((100vh - 330px) * 1.6)) + 306px);margin-left:auto;margin-right:auto}
+.wordBox{display:flex;align-items:center;gap:8px;min-height:44px;background:var(--navy) url(doodle/04_ui/scoreboard.webp) center/100% 100%;border:1px solid rgba(255,247,229,.15);border-radius:12px;padding:6px 12px;margin-bottom:8px;font-size:15px}
+.wordBox img{width:32px;height:32px}
+.wordBox b{color:var(--yellow);font-size:20px;letter-spacing:1px}
+.board{position:relative;width:100%;aspect-ratio:1000/625;background:#fff url(doodle/01_backgrounds/canvas-white.webp);border-radius:14px;overflow:hidden;touch-action:none}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.board .frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.board.watch canvas{cursor:default}
+.board .ovl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--ink);font-weight:700;font-size:18px;text-align:center;padding:20px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.tool{width:44px;height:44px;border-radius:12px;border:2px solid transparent;background:var(--cream);cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--ink)}
+.tool img{width:36px;height:36px}
+.tool.sel{border-color:var(--yellow);box-shadow:0 0 0 2px var(--navy) inset}
+.sw{width:28px;height:28px;border-radius:50%;border:3px solid var(--cream);cursor:pointer;padding:0}
+.sw.sel{outline:3px solid var(--yellow);outline-offset:1px}
+.wd{width:36px;height:36px;border-radius:10px;border:2px solid transparent;background:var(--cream);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.wd i{display:block;border-radius:50%;background:var(--ink)}
+.wd.sel{border-color:var(--yellow)}
+.sep{width:1px;height:28px;background:rgba(255,247,229,.25);margin:0 2px}
+.guess{display:flex;gap:0;margin-top:8px}
+.guess .txt{flex:1;border-radius:12px 0 0 12px;border:0;background:var(--cream)}
+.guess .btn{border-radius:0 12px 12px 0;width:84px}
+.side{display:grid;gap:12px}
+.side .card{padding:14px}
+.side h2{display:flex;align-items:center;gap:6px;font-size:16px;margin:0 0 8px}
+.side h2 img{width:26px;height:26px}
+.gplayers{list-style:none;margin:0;padding:0}
+.gplayers li{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:14px}
+.gplayers .avatar{width:40px;height:40px}
+.gplayers .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gplayers .sc{font-weight:700;font-variant-numeric:tabular-nums}
+.gplayers li.me .nm{font-weight:700}
+.gplayers li.off{opacity:.45}
+.gplayers .mic{font-size:12px}
+.log{height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;padding-right:2px}
+.log div{background:url(doodle/04_ui/chat-bubble.webp) center/100% 100%;border-radius:10px;padding:5px 10px;word-break:break-all;line-height:1.35}
+.log div b{margin-right:4px}
+.log div.sys{background:none;color:var(--muted);font-size:12px;padding:0 4px;text-align:center}
+.log div.good{background:#d8f3e3;color:#1d6b44;font-weight:700}
+
+/* 라운드 결과 / 최종 */
+.ov{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(10,18,32,.62);padding:18px}
+.ov .card{width:min(420px,100%);text-align:center;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.stamp{width:110px;height:110px;margin:-60px auto 0;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+.ans{font-size:15px;color:var(--muted);margin:6px 0 2px}
+.ans b{display:block;font-size:30px;color:var(--ink);margin-top:2px}
+.why{font-weight:700;margin:6px 0 12px}
+.rlist{list-style:none;padding:0;margin:0 0 6px;text-align:left}
+.rlist li{display:flex;align-items:center;gap:10px;padding:5px 2px;border-bottom:1px dashed #e6dac0}
+.rlist li:last-child{border-bottom:0}
+.rlist .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlist .sc{font-weight:700;font-variant-numeric:tabular-nums}
+.rlist .plus{color:var(--green);font-size:13px;font-weight:700;margin-right:4px}
+.rlist .rk{width:26px;font-weight:700;text-align:center;font-size:18px}
+.rlist li.first{background:rgba(255,209,111,.35);border-radius:10px}
+.next{font-size:13px;color:var(--muted)}
+#scFinal{min-height:100%;padding:16px 18px;padding-top:max(16px,env(safe-area-inset-top))}
+.finalWrap{width:min(460px,100%);margin:40px auto 0}
+.trophy{width:120px;height:120px;display:block;margin:-70px auto 0}
+
+/* ---------- 모바일 ---------- */
+@media (max-width:760px){
+  #scMain{background-image:url(doodle/01_backgrounds/stationery-night-mobile.webp)}
+  #scLobby{background-image:linear-gradient(rgba(25,40,66,.55),rgba(25,40,66,.55)),url(doodle/01_backgrounds/stationery-night-mobile.webp)}
+  #scMain .head{margin-right:100px}
+  h1{font-size:24px}
+  .lobbyWrap{margin-top:24px}
+  #scGame{padding:12px 10px 20px;padding-top:max(12px,env(safe-area-inset-top))}
+  .gHead{padding-right:100px}
+  .gGrid{grid-template-columns:1fr;gap:10px}
+  .gHead,.bar{max-width:none}
+  .log{height:150px}
+  .tools{gap:5px}
+  .tool{width:40px;height:40px}.tool img{width:32px;height:32px}
+  .sw{width:24px;height:24px;border-width:2px}
+  .wd{width:32px;height:32px}
+  .sep{display:none}
+  .chars{grid-template-columns:repeat(3,1fr)}
+  .ch img{max-width:72px}
+}
+</style>
+</head>
+<body>
+<div id="voice" class="hidden">
+  <button id="bMic" title="마이크 켜기/끄기" aria-label="마이크">🎤</button>
+  <button id="bSpk" title="소리 켜기/끄기" aria-label="스피커">🔊</button>
+</div>
+<div id="banner" class="hidden"></div>
+<div id="toast" role="status"></div>
+
+<!-- 1. 메인 -->
+<section id="scMain">
+  <div class="head"><h1>골목 낙서방</h1><p class="sub">그림으로 힌트를 주고 정답을 맞혀요</p></div>
+  <div class="card" id="mainCard">
+    <p class="lbl">닉네임</p>
+    <input id="nick" class="txt" style="width:100%" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="nickname">
+    <p class="lbl" style="margin-top:12px">캐릭터</p>
+    <div class="chars" id="chars"></div>
+    <button class="btn wide" id="bCreate">방 만들기</button>
+    <div class="or">또는 방 코드로 참여</div>
+    <div class="row"><input id="code" class="txt" maxlength="4" placeholder="코드" autocomplete="off" inputmode="latin" autocapitalize="characters"><button class="btn sec" id="bJoin" style="flex:1">참여하기</button></div>
+  </div>
+</section>
+
+<!-- 2. 대기실 -->
+<section id="scLobby" class="hidden">
+  <div class="head"><h1>골목 낙서방</h1><p class="sub">대기실</p></div>
+  <div class="lobbyWrap">
+    <div class="codeBox"><div><small>방 코드</small><b id="lCode">----</b></div><button class="btn small" id="bCopy">초대 링크 복사</button></div>
+    <div class="card">
+      <h2 id="lCount">참가자 0명</h2>
+      <ul class="plist" id="lList"></ul>
+      <div class="btns">
+        <button class="btn sec wide" id="bReady">준비하기</button>
+        <button class="btn wide" id="bStart">게임 시작</button>
+      </div>
+      <p class="hint" id="lHint"></p>
+    </div>
+    <button class="leave" id="bLeave1">방 나가기</button>
+  </div>
+</section>
+
+<!-- 3. 게임방 -->
+<section id="scGame" class="hidden">
+  <div class="gHead">
+    <div><h1>골목 낙서방</h1><p class="sub" id="gRound">1 / 5 라운드</p></div>
+    <div class="timer" id="gTimer"><img src="doodle/03_props/timer.webp" alt=""><span id="gTime">01:00</span></div>
+  </div>
+  <div class="bar"><i id="gBar"></i></div>
+  <div class="gGrid">
+    <div>
+      <div class="wordBox" id="gWord"></div>
+      <div class="board" id="board">
+        <canvas id="cv"></canvas>
+        <img class="frame" src="doodle/04_ui/canvas-frame.webp" alt="">
+        <div class="ovl hidden" id="boardMsg"></div>
+      </div>
+      <div class="tools" id="tools">
+        <button class="tool sel" id="tPen" title="연필"><img src="doodle/03_props/pencil.webp" alt="연필"></button>
+        <button class="tool" id="tEraser" title="지우개"><img src="doodle/03_props/eraser.webp" alt="지우개"></button>
+        <span class="sep"></span>
+        <span id="swatches" style="display:contents"></span>
+        <span class="sep"></span>
+        <span id="widths" style="display:contents"></span>
+        <span class="sep"></span>
+        <button class="tool" id="tUndo" title="되돌리기">↶</button>
+        <button class="tool" id="tClear" title="전체 지우기">🗑</button>
+      </div>
+      <form class="guess" id="guessForm" autocomplete="off">
+        <input id="guess" class="txt" maxlength="40" placeholder="정답을 입력하세요" enterkeyhint="send">
+        <button class="btn" id="bGuess">제출</button>
+      </form>
+    </div>
+    <div class="side">
+      <div class="card"><h2>참가자</h2><ul class="gplayers" id="gList"></ul></div>
+      <div class="card"><h2><img src="doodle/03_props/speech-bubble.webp" alt="">정답 입력 기록</h2><div class="log" id="log"></div></div>
+    </div>
+  </div>
+  <button class="leave" id="bLeave2">방 나가기</button>
+</section>
+
+<!-- 4. 최종 결과 -->
+<section id="scFinal" class="hidden">
+  <div class="head"><h1>골목 낙서방</h1><p class="sub">이번 게임 결과</p></div>
+  <div class="finalWrap">
+    <div class="card" style="margin-top:70px">
+      <img class="trophy" src="doodle/03_props/trophy.webp" alt="">
+      <h2 style="text-align:center">최종 점수</h2>
+      <ul class="rlist" id="fList"></ul>
+      <div class="btns" style="margin-top:12px"><button class="btn wide" id="bAgain">다시하기</button></div>
+      <p class="hint" id="fHint"></p>
+    </div>
+    <button class="leave" id="bLeave3">방 나가기</button>
+  </div>
+</section>
+
+<!-- 라운드 결과 -->
+<div class="ov hidden" id="ovResult">
+  <div class="card" style="margin-top:50px">
+    <img class="stamp" id="rStamp" alt="">
+    <p class="ans">정답<b id="rWord"></b></p>
+    <p class="why" id="rWhy"></p>
+    <ul class="rlist" id="rList"></ul>
+    <p class="next" id="rNext"></p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+/* =========================================================================
+   골목 낙서방 — 클라이언트
+   서버(golmok-relay /doodle/{CODE})가 방 상태·타이머·순서·채점을 결정하고
+   이 화면은 그 상태를 그리고 입력만 보냅니다. 사용자 글자는 모두 textContent로 표시.
+   ========================================================================= */
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const RELAY = (qs.get('relay') || 'wss://golmok-relay.souohoo.workers.dev').replace(/\/$/, '');
+const CW = 1000, CH = 625;
+const COLORS = ['#192842','#E5484D','#F28C28','#FFD16F','#4CAF7A','#79C7E8','#3E63DD','#8E5BD9','#8B5A2B','#F7A1C4'];
+const WIDTHS = [3, 6, 12, 20, 32];
+const ERR = {
+  taken: '이미 사용 중인 방 코드예요', noroom: '방을 찾을 수 없어요. 코드를 확인해 주세요', full: '방이 가득 찼어요 (최대 6명)',
+  replaced: '다른 탭(기기)에서 같은 자리로 접속해서 이 화면의 연결을 끊었어요', notdrawer: '지금은 출제자만 그릴 수 있어요',
+  needready: '준비 완료가 2명 이상이어야 시작할 수 있어요', nothost: '방장만 할 수 있어요', drawerchat: '출제자는 정답을 입력할 수 없어요',
+  slow: '너무 빨리 입력하고 있어요', toomuch: '그림이 너무 많아요. 전체 지우기 후 다시 그려 주세요'
+};
+
+/* ---------- 캐릭터 (characters.json 참조) ---------- */
+let CHARS = ['duck','penguin','bear','cat','rabbit','otter'].map(id => ({ id, name: id,
+  images: Object.fromEntries(['idle','drawing','thinking','correct','timeout'].map(s => [s, `02_characters/${id}-${s}.webp`])) }));
+const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
+const img = (cid, st) => 'doodle/' + (charOf(cid).images[st] || charOf(cid).images.idle);
+
+/* ---------- 작은 도구 ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function avatar(cid, st, cls) { const i = el('img', cls || 'avatar'); i.src = img(cid, st); i.alt = ''; i.draggable = false; return i; }
+let toastT = 0;
+function toast(t, ms) { const d = $('toast'); d.textContent = t; d.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => d.classList.remove('show'), ms || 2200); }
+function banner(t) { const b = $('banner'); b.textContent = t || ''; b.classList.toggle('hidden', !t); }
+function show(id) { ['scMain','scLobby','scGame','scFinal'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+/* ---------- 효과음 (짧은 신호음) ---------- */
+let AC = null;
+function beep(freqs, dur) {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    freqs.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      const t0 = AC.currentTime + i * dur * .8; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.18, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+      o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur + .02); });
+  } catch (e) {}
+}
+
+/* =========================================================================
+   1. 메인 화면
+   ========================================================================= */
+let myChar = store.get('gd_char', 'duck');
+function buildChars() {
+  const box = $('chars'); box.textContent = '';
+  CHARS.forEach(c => {
+    const b = el('button', 'ch' + (c.id === myChar ? ' sel' : '')); b.type = 'button'; b.dataset.id = c.id;
+    b.appendChild(avatar(c.id, 'idle', '')); b.appendChild(el('span', '', c.name));
+    b.onclick = () => { myChar = c.id; store.set('gd_char', myChar); [...box.children].forEach(x => x.classList.toggle('sel', x.dataset.id === myChar)); };
+    box.appendChild(b);
+  });
+}
+$('nick').value = store.get('gd_name', '');
+if (qs.get('room')) { $('code').value = qs.get('room').toUpperCase().slice(0, 4); }
+const nickOk = () => { const n = $('nick').value.trim(); if (!n) { toast('닉네임을 입력해 주세요'); $('nick').focus(); return null; } store.set('gd_name', n); return n; };
+const makeCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint8Array(4); crypto.getRandomValues(r); r.forEach(v => s += A[v % A.length]); return s; };
+$('bCreate').onclick = () => { const n = nickOk(); if (n) connect({ code: makeCode(), create: true, name: n, char: myChar, tries: 0 }); };
+$('bJoin').onclick = () => {
+  const n = nickOk(); if (!n) return;
+  const c = $('code').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(c)) { toast('방 코드 4자리를 입력해 주세요'); $('code').focus(); return; }
+  connect({ code: c, create: false, name: n, char: myChar });
+};
+$('code').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('bJoin').click(); });
+
+/* =========================================================================
+   2. 서버 연결 (재접속 포함)
+   ========================================================================= */
+let ws = null, conn = null, S = null, me = null, retryT = 0, retryN = 0, pingT = 0;
+function connect(opt) {
+  conn = Object.assign({}, opt);
+  const sess = store.get('gd_sess', null);
+  conn.token = sess && sess.code === conn.code ? sess.token : '';
+  open();
+}
+function open() {
+  clearTimeout(retryT);
+  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
+  const sock = ws = new WebSocket(`${RELAY}/doodle/${conn.code}`);
+  let got = false;
+  sock.onopen = () => {
+    sock.send(JSON.stringify({ t: 'hello', name: conn.name, char: conn.char, token: conn.token, create: !!conn.create && !conn.token, vid: myPeerId }));
+  };
+  sock.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } got = true; onMsg(m); };
+  sock.onclose = () => {
+    if (sock !== ws) return;
+    clearInterval(pingT);
+    if (!conn) return;                                    // 직접 나간 경우
+    if (!conn.token) { if (!got) { toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요', 3000); } conn = null; return; }
+    banner('연결이 끊겼어요 · 다시 연결하는 중...');
+    retryN++; retryT = setTimeout(open, Math.min(8000, 700 * retryN));
+  };
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function leaveRoom() {
+  send({ t: 'leave' });
+  const c = conn; conn = null; store.del('gd_sess');
+  setTimeout(() => { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } }, 150);
+  S = null; me = null; stopVoice(); banner('');
+  $('ovResult').classList.add('hidden'); $('voice').classList.add('hidden');
+  const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u);
+  show('scMain');
+  if (c) $('code').value = '';
+}
+['bLeave1','bLeave2','bLeave3'].forEach(id => $(id).onclick = leaveRoom);
+
+function onMsg(m) {
+  switch (m.t) {
+    case 'welcome':
+      me = m.id; conn.token = m.token; retryN = 0; banner('');
+      store.set('gd_sess', { code: conn.code, token: m.token, name: conn.name, char: conn.char, at: Date.now() });
+      { const u = new URL(location.href); u.searchParams.set('room', conn.code); history.replaceState(null, '', u); }
+      clearInterval(pingT); pingT = setInterval(() => send({ t: 'ping' }), 20000);
+      $('voice').classList.remove('hidden'); startVoicePeer();
+      if (m.back) toast('방에 다시 연결했어요');
+      break;
+    case 'err':
+      if (m.code === 'taken' && conn && conn.create && conn.tries < 5) { conn.code = makeCode(); conn.tries++; conn.token = ''; open(); return; }
+      if (m.code === 'noroom' || m.code === 'full' || m.code === 'taken' || m.code === 'replaced') {
+        toast(ERR[m.code], 3200);
+        if (m.code !== 'replaced') store.del('gd_sess');
+        conn = null; S = null; banner(''); stopVoice(); $('voice').classList.add('hidden'); show('scMain'); return;
+      }
+      toast(ERR[m.code] || '요청을 처리하지 못했어요');
+      break;
+    case 'state': onState(m); break;
+    case 'sync': strokes = m.strokes || []; cur = null; renderAll(); break;
+    case 'sb': strokes.push(m.s); drawStroke(m.s, 0); break;
+    case 'sp': { const s = strokes[strokes.length - 1]; if (s && s.id === m.id) { const from = s.p.length; s.p.push(...m.p); drawStroke(s, from - 2); } break; }
+    case 'undo': strokes.pop(); renderAll(); break;
+    case 'clear': strokes = []; renderAll(); break;
+    case 'chat': addLog(m.from, m.text); break;
+    case 'sys': addSys(m.text); break;
+  }
+}
+
+/* =========================================================================
+   3. 상태 반영 (대기 → 진행 → 라운드 결과 → 최종 결과)
+   ========================================================================= */
+let deadline = 0, lastPhase = null, lastRoundKey = '';
+const pName = id => { const p = S && S.players.find(x => x.id === id); return p ? p.name : '누군가'; };
+function onState(m) {
+  const prev = S; S = m; me = m.you;
+  if (m.round) deadline = performance.now() + m.round.endsIn;
+  const rk = m.round ? m.phase + m.round.n : m.phase;
+  if (m.phase === 'lobby') { show('scLobby'); renderLobby(); }
+  else if (m.phase === 'final') { show('scFinal'); renderFinal(); }
+  else { show('scGame'); renderGame(); }
+  $('ovResult').classList.toggle('hidden', m.phase !== 'result');
+  if (m.phase === 'result') renderResult();
+  if (rk !== lastRoundKey) {
+    if (m.phase === 'playing') { addSys(`${m.round.n}라운드 시작 · ${pName(m.round.drawer)} 님이 출제해요`); beep([523, 659], .12); if (m.round.drawer === me) toast('내가 출제자예요! 제시어를 그려 주세요', 2500); }
+    if (m.phase === 'result') { m.round.reason === 'correct' ? beep([659, 784, 1046], .14) : beep([392, 330], .2); }
+    if (m.phase === 'lobby' && prev && prev.phase !== 'lobby') $('log').textContent = '';
+  }
+  lastRoundKey = rk; lastPhase = m.phase;
+  syncVoice();
+}
+
+function renderLobby() {
+  $('lCode').textContent = S.code;
+  const list = $('lList'); list.textContent = '';
+  S.players.forEach((p, i) => {
+    const li = el('li');
+    li.appendChild(el('span', 'ord', String(i + 1)));
+    li.appendChild(avatar(p.char, 'idle'));
+    const nm = el('div', 'nm', p.name);
+    if (p.id === S.host) nm.appendChild(el('span', 'tag', '방장'));
+    if (p.id === me) nm.appendChild(el('span', 'tag blue', '나'));
+    if (p.mic) nm.appendChild(el('small', '', '🎤'));
+    li.appendChild(nm);
+    li.appendChild(el('span', 'st ' + (!p.online ? 'off' : p.ready ? 'ok' : 'no'), !p.online ? '연결 끊김' : p.ready ? '준비 완료' : '대기 중'));
+    list.appendChild(li);
+  });
+  $('lCount').textContent = `참가자 ${S.players.length}명`;
+  const mine = S.players.find(p => p.id === me);
+  $('bReady').textContent = mine && mine.ready ? '준비 취소' : '준비하기';
+  const readyN = S.players.filter(p => p.online && p.ready).length;
+  const host = S.host === me;
+  $('bStart').classList.toggle('hidden', !host);
+  $('bStart').disabled = readyN < 2;
+  $('lHint').textContent = host
+    ? (readyN < 2 ? `준비 완료 ${readyN}명 · 2명 이상 준비하면 시작할 수 있어요` : `준비 완료 ${readyN}명 · 시작하면 대기실 인원 모두 참여해요 (참가 순서대로 출제)`)
+    : `방장(${pName(S.host)})이 시작하기를 기다리는 중 · 준비 완료 ${readyN}명`;
+}
+$('bReady').onclick = () => { const mine = S && S.players.find(p => p.id === me); send({ t: 'ready', v: !(mine && mine.ready) }); };
+$('bStart').onclick = () => send({ t: 'start' });
+$('bAgain').onclick = () => send({ t: 'again' });
+$('bCopy').onclick = async () => {
+  const u = new URL(location.href); ['relay', 'ps'].forEach(k => { if (!qs.get(k)) u.searchParams.delete(k); }); u.searchParams.set('room', S.code);
+  const text = `골목 낙서방에 놀러 와요! 방 코드 ${S.code}\n${u.toString()}`;
+  try { await navigator.clipboard.writeText(text); toast('초대 링크를 복사했어요'); }
+  catch (e) { if (navigator.share) navigator.share({ title: '골목 낙서방', text }).catch(() => {}); else toast('방 코드: ' + S.code, 3000); }
+};
+
+function charState(p) {
+  const r = S.round;
+  if (S.phase === 'lobby' || !r) return 'idle';
+  if (S.phase === 'playing') return p.id === r.drawer ? 'drawing' : 'thinking';
+  if (S.phase === 'result') {
+    if (r.reason === 'correct') return (p.id === r.winner || p.id === r.drawer) ? 'correct' : 'thinking';
+    return p.id === r.drawer && r.reason === 'drawerLeft' ? 'timeout' : 'timeout';
+  }
+  return 'idle';
+}
+function renderGame() {
+  const r = S.round, iDraw = r && r.drawer === me && S.phase === 'playing';
+  $('gRound').textContent = `${r ? r.n : 0} / ${S.rounds} 라운드`;
+  const wb = $('gWord'); wb.textContent = '';
+  if (iDraw) { wb.appendChild(avatar(myCharOf(), 'drawing', '')); wb.appendChild(el('span', '', '제시어')); wb.appendChild(el('b', '', r.word)); wb.appendChild(el('span', '', '· 그림으로만 설명해 주세요')); }
+  else if (r && S.phase === 'playing') { const d = S.players.find(p => p.id === r.drawer); wb.appendChild(avatar(d ? d.char : 'duck', 'drawing', '')); wb.appendChild(el('span', '', `${pName(r.drawer)} 님이 그리는 중 · 정답`)); wb.appendChild(el('b', '', '○'.repeat(r.len))); wb.appendChild(el('span', '', `(${r.len}글자)`)); }
+  else if (r) { wb.appendChild(el('span', '', '정답 공개')); wb.appendChild(el('b', '', r.word || '')); }
+  $('tools').classList.toggle('hidden', !iDraw);
+  $('board').classList.toggle('watch', !iDraw);
+  const g = $('guess'), isDrawer = r && r.drawer === me;
+  g.disabled = !!isDrawer && S.phase === 'playing'; $('bGuess').disabled = g.disabled;
+  g.placeholder = g.disabled ? '출제자는 정답을 입력할 수 없어요' : (S.phase === 'playing' ? '정답을 입력하세요' : '채팅을 입력하세요');
+  const list = $('gList'); list.textContent = '';
+  S.players.forEach(p => {
+    const li = el('li', (p.id === me ? 'me ' : '') + (p.online ? '' : 'off'));
+    li.appendChild(avatar(p.char, charState(p)));
+    const nm = el('span', 'nm', p.name + (p.id === me ? ' (나)' : ''));
+    li.appendChild(nm);
+    if (p.mic) li.appendChild(el('span', 'mic', '🎤'));
+    let st = `${p.score}점`;
+    if (r && p.id === r.drawer && S.phase === 'playing') st = '출제 중 · ' + st;
+    if (!p.online) st = '연결 끊김 · ' + st;
+    li.appendChild(el('span', 'sc', st));
+    list.appendChild(li);
+  });
+  requestAnimationFrame(resizeBoard);
+}
+const myCharOf = () => { const p = S && S.players.find(x => x.id === me); return p ? p.char : myChar; };
+
+function renderResult() {
+  const r = S.round;
+  $('rStamp').src = r.reason === 'correct' ? 'doodle/03_props/correct-stamp.webp' : 'doodle/03_props/wrong-stamp.webp';
+  $('rWord').textContent = r.word || '';
+  $('rWhy').textContent = r.reason === 'correct' ? `${pName(r.winner)} 님이 맞혔어요! (+100) · 출제자 ${pName(r.drawer)} 님 +30`
+    : r.reason === 'drawerLeft' ? '출제자가 나가서 이번 라운드를 마쳤어요' : '시간 초과! 아무도 맞히지 못했어요';
+  scoreList($('rList'), r.gained || {});
+}
+function scoreList(ul, gained, withRank) {
+  ul.textContent = '';
+  const arr = [...S.players].sort((a, b) => b.score - a.score);
+  let rank = 0, last = null;
+  arr.forEach((p, i) => {
+    if (p.score !== last) { rank = i + 1; last = p.score; }
+    const li = el('li', withRank && rank === 1 ? 'first' : '');
+    if (withRank) li.appendChild(el('span', 'rk', String(rank)));
+    li.appendChild(avatar(p.char, withRank ? (rank === 1 ? 'correct' : 'idle') : charState(p)));
+    li.appendChild(el('span', 'nm', p.name + (p.id === me ? ' (나)' : '')));
+    if (gained[p.id]) li.appendChild(el('span', 'plus', '+' + gained[p.id]));
+    li.appendChild(el('span', 'sc', p.score + '점'));
+    ul.appendChild(li);
+  });
+}
+function renderFinal() {
+  scoreList($('fList'), {}, true);
+  const host = S.host === me;
+  $('bAgain').disabled = !host;
+  $('fHint').textContent = host ? '다시하기를 누르면 대기실로 돌아가 준비부터 다시 해요' : `방장(${pName(S.host)})이 다시하기를 누르면 대기실로 이동해요`;
+}
+
+/* 타이머 표시 */
+function tick() {
+  if (S && S.round && (S.phase === 'playing' || S.phase === 'result')) {
+    const left = Math.max(0, deadline - performance.now());
+    if (S.phase === 'playing') {
+      const s = Math.ceil(left / 1000);
+      $('gTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      $('gTimer').classList.toggle('warn', s <= 10);
+      $('gBar').style.width = (100 * left / S.roundMs) + '%';
+    } else {
+      $('rNext').textContent = S.round.n >= S.rounds ? `잠시 후 최종 결과 (${Math.ceil(left / 1000)}초)` : `다음 라운드까지 ${Math.ceil(left / 1000)}초`;
+    }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* 정답 입력 / 채팅 기록 */
+$('guessForm').onsubmit = e => {
+  e.preventDefault();
+  const v = $('guess').value.trim(); if (!v) return;
+  send({ t: 'guess', text: v }); $('guess').value = '';
+};
+function addLine(div) { const log = $('log'); log.appendChild(div); while (log.children.length > 120) log.firstChild.remove(); log.scrollTop = log.scrollHeight; }
+function addLog(from, text) { const d = el('div'); d.appendChild(el('b', '', pName(from))); d.appendChild(document.createTextNode(text)); addLine(d); }
+function addSys(text) { addLine(el('div', 'sys', text)); }
+
+/* =========================================================================
+   4. 그림판 (출제자만 편집, 나머지는 실시간 보기)
+   ========================================================================= */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let strokes = [], cur = null, scale = 1, tool = 'pen', color = COLORS[0], width = WIDTHS[1], sid = Math.floor(Math.random() * 1e6), pend = [];
+function resizeBoard() {
+  const r = $('board').getBoundingClientRect(); if (!r.width) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; scale = w / CW; renderAll(); }
+}
+window.addEventListener('resize', () => requestAnimationFrame(resizeBoard));
+function renderAll() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); strokes.forEach(s => drawStroke(s, 0)); }
+function drawStroke(s, from) {
+  const p = s.p; if (!p || p.length < 2) return;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = ctx.fillStyle = s.c; ctx.lineWidth = s.w; ctx.lineCap = ctx.lineJoin = 'round';
+  from = Math.max(0, from);
+  if (p.length === 2 || from >= p.length - 2) {
+    if (p.length === 2) { ctx.beginPath(); ctx.arc(p[0], p[1], s.w / 2, 0, Math.PI * 2); ctx.fill(); }
+  } else {
+    ctx.beginPath(); ctx.moveTo(p[from], p[from + 1]);
+    for (let i = from + 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+const canDraw = () => S && S.phase === 'playing' && S.round && S.round.drawer === me;
+function pos(e) { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * CW), Math.round((e.clientY - r.top) / r.height * CH)].map((v, i) => Math.max(0, Math.min(i ? CH : CW, v))); }
+cv.addEventListener('pointerdown', e => {
+  if (!canDraw() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  const [x, y] = pos(e);
+  cur = { id: ++sid, c: color, w: tool === 'eraser' ? Math.max(width, 20) : width, e: tool === 'eraser', p: [x, y], pid: e.pointerId };
+  strokes.push(cur); drawStroke(cur, 0);
+  send({ t: 'sb', id: cur.id, c: cur.c, w: cur.w, e: cur.e, p: [x, y] });
+});
+cv.addEventListener('pointermove', e => {
+  if (!cur || e.pointerId !== cur.pid) return;
+  e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  const from = cur.p.length - 2;
+  (evs.length ? evs : [e]).forEach(ev => {
+    const [x, y] = pos(ev), n = cur.p.length;
+    if (Math.abs(x - cur.p[n - 2]) + Math.abs(y - cur.p[n - 1]) < 2) return;
+    cur.p.push(x, y); pend.push(x, y);
+  });
+  drawStroke(cur, from);
+});
+const endStroke = e => { if (!cur || (e && e.pointerId !== cur.pid)) return; flush(); cur = null; };
+cv.addEventListener('pointerup', endStroke); cv.addEventListener('pointercancel', endStroke); cv.addEventListener('lostpointercapture', endStroke);
+function flush() { while (pend.length && cur) { send({ t: 'sp', id: cur.id, p: pend.splice(0, 400) }); } pend = []; }
+setInterval(() => { if (cur && pend.length) flush(); }, 45);
+/* 도구 */
+function selTool(t) { tool = t; $('tPen').classList.toggle('sel', t === 'pen'); $('tEraser').classList.toggle('sel', t === 'eraser'); }
+$('tPen').onclick = () => selTool('pen'); $('tEraser').onclick = () => selTool('eraser');
+COLORS.forEach(c => { const b = el('button', 'sw' + (c === color ? ' sel' : '')); b.style.background = c; b.title = c; b.onclick = () => { color = c; selTool('pen'); document.querySelectorAll('.sw').forEach(x => x.classList.toggle('sel', x === b)); }; $('swatches').appendChild(b); });
+WIDTHS.forEach(w => { const b = el('button', 'wd' + (w === width ? ' sel' : '')); const i = el('i'); const d = Math.max(4, Math.min(26, w * .8)); i.style.width = i.style.height = d + 'px'; b.appendChild(i); b.title = '굵기 ' + w; b.onclick = () => { width = w; document.querySelectorAll('.wd').forEach(x => x.classList.toggle('sel', x === b)); }; $('widths').appendChild(b); });
+$('tUndo').onclick = () => send({ t: 'undo' });
+let clearArm = 0;
+$('tClear').onclick = () => { if (Date.now() - clearArm < 2500) { send({ t: 'clear' }); clearArm = 0; } else { clearArm = Date.now(); toast('한 번 더 누르면 전체를 지워요', 2400); } };
+
+/* =========================================================================
+   5. 음성 대화 (기존 골목길 게임과 동일: PeerJS로 서로 직접 연결)
+   ========================================================================= */
+let peer = null, myPeerId = null, micStream = null, spkOn = true;
+const outCalls = new Map(), audios = new Map();
+function peerOpts() { const ps = qs.get('ps'); if (!ps) return { debug: 0 }; const [host, port] = ps.split(':'); return { host, port: +port || 9000, path: '/', secure: false, debug: 0 }; }
+function startVoicePeer() {
+  if (peer || typeof Peer === 'undefined') { if (myPeerId) send({ t: 'vid', id: myPeerId }); return; }
+  try {
+    peer = new Peer(undefined, peerOpts());
+    peer.on('open', id => { myPeerId = id; send({ t: 'vid', id }); });
+    peer.on('call', onIncomingCall);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', e => console.warn('voice peer', e.type));
+  } catch (e) {}
+}
+function stopVoice() {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  outCalls.forEach(c => { try { c.close(); } catch (e) {} }); outCalls.clear();
+  audios.forEach(a => { a.srcObject = null; a.remove(); }); audios.clear();
+  updateVoiceBtns();
+}
+async function toggleMic() {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; outCalls.forEach(c => { try { c.close(); } catch (e) {} }); outCalls.clear(); send({ t: 'mic', on: false }); updateVoiceBtns(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('이 브라우저는 마이크를 지원하지 않아요 (https 주소 필요)', 2500); return; }
+  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+  catch (e) { micStream = null; toast(e.name === 'NotAllowedError' ? '마이크 권한을 허용해 주세요' : '마이크를 켤 수 없어요', 2500); return; }
+  if (!peer) startVoicePeer();
+  send({ t: 'mic', on: true }); updateVoiceBtns(); syncVoice();
+  toast('마이크를 켰어요 · 방 안의 모두에게 들려요');
+}
+function syncVoice() {
+  if (!peer || !S) return;
+  const others = S.players.filter(p => p.id !== me && p.online && p.vid);
+  const ids = new Set(others.map(p => p.vid));
+  if (micStream && myPeerId) {
+    ids.forEach(id => { if (!outCalls.has(id)) {
+      try { const call = peer.call(id, micStream); if (!call) return; outCalls.set(id, call);
+        call.on('close', () => outCalls.delete(id)); call.on('error', () => outCalls.delete(id)); } catch (e) {} } });
+  }
+  outCalls.forEach((c, id) => { if (!ids.has(id)) { try { c.close(); } catch (e) {} outCalls.delete(id); } });
+  const speaking = new Set(S.players.filter(p => p.mic && p.vid && p.online).map(p => p.vid));
+  audios.forEach((a, id) => { if (!speaking.has(id)) { a.srcObject = null; a.remove(); audios.delete(id); } });
+}
+function deadCall(c) { const pc = c && c.peerConnection; if (!pc) return false; const st = pc.iceConnectionState || pc.connectionState; return st === 'failed' || st === 'closed'; }
+setInterval(() => {
+  if (!peer || !conn) return;
+  try { if (peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {}
+  const mine = S && S.players.find(p => p.id === me);
+  if (mine && myPeerId && mine.vid !== myPeerId) send({ t: 'vid', id: myPeerId });
+  if (micStream && mine && !mine.mic) send({ t: 'mic', on: true });       // 재접속 후 마이크 상태 복구
+  if (micStream) { outCalls.forEach((c, id) => { if (deadCall(c)) { try { c.close(); } catch (e) {} outCalls.delete(id); } }); syncVoice(); }
+}, 4000);
+function onIncomingCall(call) {
+  call.answer();
+  call.on('stream', st => {
+    let a = audios.get(call.peer);
+    if (!a) { a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); document.body.appendChild(a); audios.set(call.peer, a); }
+    a.srcObject = st; a.muted = !spkOn;
+    const p = a.play(); if (p && p.catch) p.catch(() => toast('🔊 버튼을 눌러 소리를 켜 주세요', 2500));
+  });
+  call.on('close', () => { const a = audios.get(call.peer); if (a) { a.remove(); audios.delete(call.peer); } });
+}
+function toggleSpk() { spkOn = !spkOn; audios.forEach(a => { a.muted = !spkOn; if (spkOn) a.play().catch(() => {}); }); if (AC && spkOn) AC.resume(); updateVoiceBtns(); }
+function updateVoiceBtns() {
+  $('bMic').classList.toggle('on', !!micStream); $('bMic').textContent = micStream ? '🎙' : '🎤';
+  $('bMic').title = micStream ? '마이크 끄기 (켜짐)' : '마이크 켜기 (꺼짐)';
+  $('bSpk').classList.toggle('off', !spkOn); $('bSpk').textContent = spkOn ? '🔊' : '🔇';
+}
+$('bMic').onclick = toggleMic; $('bSpk').onclick = toggleSpk;
+updateVoiceBtns();
+
+/* =========================================================================
+   6. 시작: characters.json 읽기 + 이전 방 자동 복귀
+   ========================================================================= */
+fetch('doodle/characters.json').then(r => r.json()).then(list => { if (Array.isArray(list) && list.length) CHARS = list; }).catch(() => {}).finally(() => {
+  if (!CHARS.some(c => c.id === myChar)) myChar = CHARS[0].id;
+  buildChars();
+  const sess = store.get('gd_sess', null), want = (qs.get('room') || '').toUpperCase();
+  if (sess && sess.token && Date.now() - (sess.at || 0) < 6 * 3600e3 && (!want || want === sess.code)) {
+    myChar = sess.char || myChar;
+    connect({ code: sess.code, create: false, name: sess.name, char: myChar });
+    toast('이전 방에 다시 연결하는 중...');
+  }
+});
+window.addEventListener('pageshow', () => { if (conn && ws && ws.readyState > 1) open(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && conn && ws && ws.readyState > 1) { retryN = 0; open(); } });
+window.__doodle = { get S() { return S; }, get me() { return me; }, get strokes() { return strokes; } };   // 테스트용
+</script>
+</body>

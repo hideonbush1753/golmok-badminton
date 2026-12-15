@@ -1,0 +1,68 @@
+[
+ {
+  "id": "duck",
+  "name": "파란 수건 오리",
+  "images": {
+   "idle": "02_characters/duck-idle.webp",
+   "drawing": "02_characters/duck-drawing.webp",
+   "thinking": "02_characters/duck-thinking.webp",
+   "correct": "02_characters/duck-correct.webp",
+   "timeout": "02_characters/duck-timeout.webp"
+  }
+ },
+ {
+  "id": "penguin",
+  "name": "펭귄",
+  "images": {
+   "idle": "02_characters/penguin-idle.webp",
+   "drawing": "02_characters/penguin-drawing.webp",
+   "thinking": "02_characters/penguin-thinking.webp",
+   "correct": "02_characters/penguin-correct.webp",
+   "timeout": "02_characters/penguin-timeout.webp"
+  }
+ },
+ {
+  "id": "bear",
+  "name": "앞치마 곰",
+  "images": {
+   "idle": "02_characters/bear-idle.webp",
+   "drawing": "02_characters/bear-drawing.webp",
+   "thinking": "02_characters/bear-thinking.webp",
+   "correct": "02_characters/bear-correct.webp",
+   "timeout": "02_characters/bear-timeout.webp"
+  }
+ },
+ {
+  "id": "cat",
+  "name": "베레모 고양이",
+  "images": {
+   "idle": "02_characters/cat-idle.webp",
+   "drawing": "02_characters/cat-drawing.webp",
+   "thinking": "02_characters/cat-thinking.webp",
+   "correct": "02_characters/cat-correct.webp",
+   "timeout": "02_characters/cat-timeout.webp"
+  }
+ },
+ {
+  "id": "rabbit",
+  "name": "안경 토끼",
+  "images": {
+   "idle": "02_characters/rabbit-idle.webp",
+   "drawing": "02_characters/rabbit-drawing.webp",
+   "thinking": "02_characters/rabbit-thinking.webp",
+   "correct": "02_characters/rabbit-correct.webp",
+   "timeout": "02_characters/rabbit-timeout.webp"
+  }
+ },
+ {
+  "id": "otter",
+  "name": "연필 든 수달",
+  "images": {
+   "idle": "02_characters/otter-idle.webp",
+   "drawing": "02_characters/otter-drawing.webp",
+   "thinking": "02_characters/otter-thinking.webp",
+   "correct": "02_characters/otter-correct.webp",
+   "timeout": "02_characters/otter-timeout.webp"
+  }
+ }
+]
