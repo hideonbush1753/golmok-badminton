@@ -49,12 +49,12 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `01_backgrounds` | 문방구 배경(PC·모바일), 도화지·네이비·흰 캔버스 질감 |
+| `01_backgrounds` | 문방구 배경(메인), `lobby-street`(대기실), `game-room`(게임방), 도화지·네이비·흰 캔버스 질감 |
 | `02_characters/{id}-{state}.webp` | `characters.json`에서 경로를 읽습니다. 상태: idle(대기실), drawing(출제 중), thinking(정답 대기), correct(맞힘), timeout(시간 초과) |
 | `03_props` | 연필·지우개(도구 버튼), 타이머, 정답·오답 도장(라운드 결과), 트로피(최종), 말풍선 |
 | `04_ui` | 버튼 3종, 점수판, 타이머 막대, 캔버스 테두리, 채팅 말풍선. 이미지 위에 실제 HTML 글자를 렌더링 |
 | `05_thumbnails` | 공유 미리보기(og:image), 아이콘 |
-| `06_fonts` | Noto Sans CJK KR Regular/Bold. 원본은 각 14MB라서 KS X 1001 한글 2,350자 + 자모 + 영문·기호만 남겨 woff2로 줄였습니다(각 약 260KB). 목록에 없는 드문 글자는 기기 기본 글꼴로 표시됩니다. 라이선스: `NotoSansCJK-LICENSE.txt`(SIL OFL) |
+| `06_fonts` | 화면 전체 글꼴은 귀여운 **배민 주아체(Jua)** — KS X 1001 한글 2,350자 + 영문으로 줄인 woff2(약 200KB), 라이선스 `Jua-LICENSE.txt`(SIL OFL). 주아체에 없는 기호(○, · 등)는 Noto Sans CJK KR로 표시: Noto Sans CJK KR Regular/Bold. 원본은 각 14MB라서 KS X 1001 한글 2,350자 + 자모 + 영문·기호만 남겨 woff2로 줄였습니다(각 약 260KB). 목록에 없는 드문 글자는 기기 기본 글꼴로 표시됩니다. 라이선스: `NotoSansCJK-LICENSE.txt`(SIL OFL) |
 
 PNG 원본은 웹용 WebP로 변환했습니다. 캐릭터는 256px, 소품은 192px입니다. 리소스 전체 용량은 43MB에서 약 1.5MB로 줄었습니다.
 
